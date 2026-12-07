@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مصمّم شبكات تصريف الأمطار</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<a class="skip" href="#results">تخطّي إلى النتائج</a>
+
+<header class="top">
+  <div class="top-in">
+    <h1>مصمّم شبكات تصريف الأمطار</h1>
+    <span class="tag">نسخة تجريبية {{ version }}</span>
+  </div>
+  <div id="banner" class="banner bad" role="status"></div>
+</header>
+
+<main>
+  <section class="card" aria-labelledby="s1">
+    <h2 id="s1"><span class="n">1</span> بيانات المشروع وملف الشبكة</h2>
+    <div class="grid3">
+      <label>اسم المشروع <input id="p-name" type="text" autocomplete="off"></label>
+      <label>المكتب الهندسي <input id="p-office" type="text" autocomplete="off"></label>
+      <label>أعدّه <input id="p-designer" type="text" autocomplete="off"></label>
+    </div>
+    <div class="filebox">
+      <label class="btn ghost" for="file">اختيار ملف Excel</label>
+      <input id="file" type="file" accept=".xlsx" hidden>
+      <span id="file-name" class="muted">لم يُختر ملف</span>
+      <span class="spacer"></span>
+      <a class="link" href="/template.xlsx">تنزيل القالب الفارغ</a>
+      <a class="link" href="/sample.xlsx">تنزيل مثال جاهز</a>
+    </div>
+    <div class="actions">
+      <button id="run" class="btn primary" type="button">تشغيل التصميم</button>
+      <span id="run-status" class="muted" role="status"></span>
+    </div>
+    <div id="errors" class="errors" hidden></div>
+  </section>
+
+  <section class="card" aria-labelledby="s2">
+    <h2 id="s2"><span class="n">2</span> المعاملات والحدود</h2>
+    <p class="muted">كل قيمة هنا قابلة للتعديل. القيم الافتراضية تمهيدية، فراجعها من مصدرها الرسمي ودوّن المرجع في كل مجموعة.</p>
+    <div class="actions">
+      <button id="save-cfg" class="btn ghost" type="button">حفظ المعاملات كملف</button>
+      <label class="btn ghost" for="load-cfg">فتح ملف معاملات</label>
+      <input id="load-cfg" type="file" accept=".json" hidden>
+      <button id="reset-cfg" class="btn ghost" type="button">استعادة الافتراضي</button>
+    </div>
+    <div id="cfg"></div>
+  </section>
+
+  <section class="card" id="results" aria-labelledby="s3" hidden>
+    <h2 id="s3"><span class="n">3</span> النتائج</h2>
+    <div id="summary" class="stats"></div>
+    <div class="actions">
+      <a id="dl-pdf" class="btn primary" href="#">تنزيل التقرير PDF</a>
+      <a id="dl-boq" class="btn ghost" href="#">تنزيل جدول الكميات Excel</a>
+    </div>
+    <div id="issues"></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="pipes">الخطوط</button>
+      <button role="tab" aria-selected="false" data-tab="nodes">غرف التفتيش</button>
+      <button role="tab" aria-selected="false" data-tab="qty">الكميات</button>
+    </div>
+    <label class="check"><input id="only-bad" type="checkbox"> إظهار الخطوط التي بها ملاحظات فقط</label>
+    <div id="tab-pipes" class="tabpane"></div>
+    <div id="tab-nodes" class="tabpane" hidden></div>
+    <div id="tab-qty" class="tabpane" hidden></div>
+  </section>
+</main>
+
+<footer class="foot">النتائج حسابية أولية، ولا تُعتمد إلا بمراجعة وتوقيع مهندس مرخّص.</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>

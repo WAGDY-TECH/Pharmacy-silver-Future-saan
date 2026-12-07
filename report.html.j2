@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<title>تقرير تصميم شبكة تصريف الأمطار</title>
+<style>
+@page { size: 29.7cm 21cm; margin: 1.4cm; }
+body { font-family: '{{ font }}'; font-size: 9.5pt; direction: rtl; color: #111; }
+h1 { font-size: 18pt; color: #0b4f6c; margin-bottom: 2pt; }
+h2 { font-size: 12.5pt; color: #0b4f6c; margin-top: 14pt; margin-bottom: 4pt; border-bottom: 1px solid #0b4f6c; }
+h3 { font-size: 10.5pt; color: #333; margin-top: 8pt; margin-bottom: 3pt; }
+p { margin-top: 2pt; margin-bottom: 3pt; }
+th { background: #0b4f6c; color: #ffffff; font-size: 8pt; text-align: center; }
+td { font-size: 8pt; text-align: center; }
+td.r { text-align: right; }
+.sec { background: #dce8ee; font-weight: bold; }
+.ok { background: #e3f4e8; }
+.warn { background: #fff3cd; }
+.fail { background: #f8d7da; font-weight: bold; }
+.banner-bad { background: #f8d7da; border: 1px solid #b02a37; padding: 5pt; font-weight: bold; }
+.banner-ok { background: #e3f4e8; border: 1px solid #1b6b3a; padding: 5pt; }
+.small { font-size: 8pt; color: #444; }
+</style>
+</head>
+<body>
+
+<div title="footer"><p align="center" style="font-size:8pt;color:#555">
+{{ project.name or 'مشروع بدون اسم' }} — صفحة <sdfield type=PAGE subtype=RANDOM format=PAGE>1</sdfield> من <sdfield type=DOCSTAT subtype=PAGE format=PAGE>1</sdfield>
+</p></div>
+
+<h1>تقرير تصميم وفحص شبكة تصريف الأمطار</h1>
+<table width="100%" border="1" cellpadding="4" cellspacing="0">
+<tr><td class="r" width="50%"><b>المشروع:</b> {{ project.name or '—' }}</td><td class="r"><b>المكتب الهندسي:</b> {{ project.office or '—' }}</td></tr>
+<tr><td class="r"><b>أعدّه:</b> {{ project.designer or '—' }}</td><td class="r"><b>التاريخ:</b> {{ today }} &nbsp;|&nbsp; <b>الإصدار:</b> {{ version }} (MVP)</td></tr>
+</table>
+
+<p></p>
+{% if reviewed %}
+<p class="banner-ok">معاملات التصميم المستخدمة مُراجَعة من مصدرها الرسمي — المراجع: {{ cfg.meta.reviewed_by or '—' }}. النتائج حسابية أولية وتخضع لمراجعة واعتماد المهندس المرخّص.</p>
+{% else %}
+<p class="banner-bad">⚠ أُعدّ هذا التقرير بمعاملات افتراضية تمهيدية غير معتمدة من أي جهة. لا يُعتد به ولا يُستخدم للاعتماد قبل مراجعة جميع المعاملات من مصادرها الرسمية (المعايير الوطنية للمياه، اشتراطات البلدية، هيئة كفاءة الإنفاق EXPRO وغيرها) واعتماد مهندس مرخّص.</p>
+{% endif %}
+
+<h2>١. ملخص النتائج</h2>
+<table width="100%" border="1" cellpadding="4" cellspacing="0">
+<tr><th>عدد الخطوط</th><th>عدد الغرف</th><th>إجمالي الأطوال (م)</th><th>إجمالي المساحة (هكتار)</th><th>تصريف المصب (ل/ث)</th><th>أكبر قطر (مم)</th><th>مقبول</th><th>تنبيه</th><th>مخالفة</th></tr>
+<tr><td>{{ d.summary.pipes }}</td><td>{{ d.summary.nodes }}</td><td>{{ d.summary.total_length|n(1) }}</td><td>{{ d.summary.total_area|n(2) }}</td><td>{{ d.summary.outfall_q_ls|n(0) }}</td><td>{{ d.summary.max_dn }}</td>
+<td class="ok">{{ d.summary.ok }}</td><td class="warn">{{ d.summary.warn }}</td><td class="fail">{{ d.summary.fail }}</td></tr>
+</table>
+
+{% if d.issues %}
+<h3>الملاحظات والمخالفات</h3>
+<table width="100%" border="1" cellpadding="3" cellspacing="0">
+<thead><tr><th width="9%">العنصر</th><th width="9%">الحالة</th><th>الوصف</th></tr></thead>
+<tbody>
+{% for i in d.issues %}
+<tr><td>{{ i.pipe or i.node }}</td><td class="{{ 'fail' if i.level == 'error' else 'warn' }}">{{ 'مخالفة' if i.level == 'error' else 'تنبيه' }}</td><td class="r">{{ i.message }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}
+<p>لا توجد ملاحظات: جميع الخطوط والغرف ضمن الحدود المُدخلة.</p>
+{% endif %}
+
+<h2>٢. نتائج تصميم الخطوط</h2>
+<table width="100%" border="1" cellpadding="2" cellspacing="0">
+<thead><tr>
+<th>الخط</th><th>من</th><th>إلى</th><th>الطول (م)</th><th>مساحة تراكمية (هكتار)</th><th>C مرجّح</th><th>زمن التركيز (د)</th><th>الشدة (مم/س)</th>
+<th>التصريف (ل/ث)</th><th>القطر (مم)</th><th>الميل (‰)</th><th>سعة الامتلاء (ل/ث)</th><th>السرعة (م/ث)</th><th>d/D</th>
+<th>قاع أعلى</th><th>قاع أسفل</th><th>غطاء أعلى</th><th>غطاء أسفل</th><th>الحالة</th>
+</tr></thead>
+<tbody>
+{% for p in d.pipes %}
+<tr>
+<td>{{ p.id }}</td><td>{{ p.frm }}</td><td>{{ p.to }}</td><td>{{ p.length|n(1) }}</td><td>{{ p.area_cum|n(2) }}</td><td>{{ p.c_weighted|n(2) }}</td><td>{{ p.tc_min|n(1) }}</td><td>{{ p.intensity|n(1) }}</td>
+<td>{{ p.q_ls|n(0) }}</td><td>{{ p.dn_mm }}</td><td>{{ p.slope_permille|n(2) }}</td><td>{{ p.qfull_ls|n(0) }}</td><td>{{ p.v|n(2) }}</td><td>{{ p.fill_ratio|n(2) }}</td>
+<td>{{ p.inv_up|n(2) }}</td><td>{{ p.inv_down|n(2) }}</td><td>{{ p.cover_up|n(2) }}</td><td>{{ p.cover_down|n(2) }}</td>
+<td class="{{ p.status|lower }}">{{ p.status|st }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+<p class="small">المناسيب بالمتر. الغطاء = من سطح الأرض إلى القمة الخارجية للماسورة. السرعة و d/D عند التصريف التصميمي (جريان جزئي).</p>
+
+<h2>٣. غرف التفتيش</h2>
+<table width="100%" border="1" cellpadding="3" cellspacing="0">
+<thead><tr><th>الغرفة</th><th>النوع</th><th>منسوب الأرض (م)</th><th>أخفض قاع (م)</th><th>العمق (م)</th><th>أكبر قطر (مم)</th><th>قطر الغرفة (م)</th><th>فئة العمق</th></tr></thead>
+<tbody>
+{% set mh = {} %}
+{% for m in q.per_manhole %}{% if mh.update({m.id: m}) %}{% endif %}{% endfor %}
+{% for n in d.nodes %}
+<tr class="{{ 'warn' if n.status == 'WARN' else '' }}"><td>{{ n.id }}</td><td>{{ n.kind }}</td><td>{{ n.ground|n(2) }}</td><td>{{ n.lowest_invert|n(2) }}</td><td>{{ n.depth|n(2) }}</td><td>{{ n.max_dn }}</td><td>{{ mh[n.id].dia_m|n(1) }}</td><td>{{ mh[n.id].depth_class }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+
+<h2>٤. جدول الكميات</h2>
+<table width="100%" border="1" cellpadding="3" cellspacing="0">
+<thead><tr><th width="8%">م</th><th>البند</th><th width="10%">الوحدة</th><th width="16%">الكمية</th></tr></thead>
+<tbody>
+{% set ns = namespace(i=0) %}
+<tr class="sec"><td></td><td class="r" colspan="3">أعمال الحفر</td></tr>
+{% for c in q.excavation.classes %}{% if c.total_m3 > 0 %}{% set ns.i = ns.i + 1 %}
+<tr><td>{{ ns.i }}</td><td class="r">حفر خنادق وغرف تفتيش — عمق {{ c.label }}</td><td>م³</td><td>{{ c.total_m3|n(1) }}</td></tr>
+{% endif %}{% endfor %}
+<tr class="sec"><td></td><td class="r" colspan="3">الفرشة والردم</td></tr>
+{% set ns.i = ns.i + 1 %}<tr><td>{{ ns.i }}</td><td class="r">فرشة وردم مختار حول المواسير</td><td>م³</td><td>{{ q.bedding_m3|n(1) }}</td></tr>
+{% set ns.i = ns.i + 1 %}<tr><td>{{ ns.i }}</td><td class="r">ردم من ناتج الحفر</td><td>م³</td><td>{{ q.backfill_m3|n(1) }}</td></tr>
+{% set ns.i = ns.i + 1 %}<tr><td>{{ ns.i }}</td><td class="r">نقل ناتج الحفر الفائض (تقريبي)</td><td>م³</td><td>{{ q.surplus_m3|n(1) }}</td></tr>
+<tr class="sec"><td></td><td class="r" colspan="3">المواسير</td></tr>
+{% for p in q.pipes %}{% set ns.i = ns.i + 1 %}
+<tr><td>{{ ns.i }}</td><td class="r">ماسورة {{ p.material }} قطر {{ p.dn_mm }} مم ({{ p.count }} خط)</td><td>م.ط</td><td>{{ p.length|n(1) }}</td></tr>
+{% endfor %}
+<tr class="sec"><td></td><td class="r" colspan="3">غرف التفتيش</td></tr>
+{% for g in q.manhole_groups %}{% set ns.i = ns.i + 1 %}
+<tr><td>{{ ns.i }}</td><td class="r">غرفة تفتيش قطر {{ g.dia_m|n(1) }} م — عمق {{ g.depth_class }}</td><td>عدد</td><td>{{ g.count }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+<p class="small">الكميات تقديرية من النموذج الحسابي (خندق رأسي الجوانب بعرض = القطر الخارجي + فراغ العمل)، ولا تشمل الأرصفة والخدمات والمآخذ والتعويضات.</p>
+
+<h2>٥. المعاملات المستخدمة في الحساب</h2>
+{% if cfg.meta.source_reference %}<p><b>المراجع المعتمدة:</b> {{ cfg.meta.source_reference }}</p>{% endif %}
+<p><b>ملف المعاملات:</b> {{ cfg.meta.profile_name }}</p>
+{% for g in groups %}
+<h3>{{ g.title }}</h3>
+{% if g.note %}<p class="small">{{ g.note }}</p>{% endif %}
+<table width="100%" border="1" cellpadding="2" cellspacing="0">
+{% for r in g.rows %}
+<tr><td class="r" width="55%">{{ r.label }}</td><td width="30%"{% if r.ltr %} dir="ltr"{% endif %}>{{ r.value }}</td><td width="15%">{{ r.unit }}</td></tr>
+{% endfor %}
+</table>
+{% if g.source %}<p class="small"><b>المصدر:</b> {{ g.source }}</p>{% elif g.title != 'ملف المعاملات والمراجعة' %}<p class="small"><b>المصدر:</b> لم يُسجَّل مصدر لهذه المجموعة.</p>{% endif %}
+{% endfor %}
+
+<h2>٦. المنهجية والحدود</h2>
+<p>التصريف التصميمي بالطريقة العقلانية (التصريف بـ م³/ث، المساحة بالهكتار، الشدة بـ مم/ساعة):</p>
+<p dir="ltr" align="center"><b>Q = ( Σ C·A ) × i / 360</b></p>
+<p>تُؤخذ الشدة i عند زمن التركيز، وهو الأكبر بين زمن الدخول وأزمنة وصول الخطوط العليا (زمن التركيز عندها + زمن الجريان فيها).</p>
+<p>القطر بمعادلة مانينج للمقطع الدائري (السرعة بـ م/ث، R نصف القطر الهيدروليكي، S الميل):</p>
+<p dir="ltr" align="center"><b>V = (1/n) × R^(2/3) × S^(1/2)</b></p>
+<p>يُختار أصغر قطر متاح يحقق السعة وحدود السرعة والغطاء، ويُحسب الجريان الجزئي (السرعة ونسبة الامتلاء d/D) عند التصريف التصميمي.</p>
+<p><b>حدود النسخة:</b> شبكات شجرية فقط (بدون حلقات أو تفرّعات من الغرفة الواحدة) — لا يشمل المآخذ والخزانات ولا تأثير مستوى الماء عند المصب ولا الغرف الساقطة (Drop manholes) ولا منحنيات التدفق. النتائج حسابية أولية ولا تغني عن المراجعة الهندسية.</p>
+
+<h2>٧. الاعتماد</h2>
+<table width="100%" border="1" cellpadding="8" cellspacing="0">
+<tr><td class="r" width="25%"><b>المهندس المرخّص المراجع</b></td><td class="r" width="25%">الاسم:</td><td class="r" width="25%">رقم الترخيص:</td><td class="r">التوقيع والختم:</td></tr>
+<tr><td class="r"><b>التاريخ</b></td><td colspan="3" class="r">&nbsp;</td></tr>
+</table>
+
+</body>
+</html>
